@@ -1,0 +1,52 @@
+
+name: Build DEADZONE Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - master
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+
+    container:
+      image: barichello/godot-ci:4.4.1
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Godot project
+        run: |
+          if [ ! -f project.godot ]; then
+            echo "ERROR: project.godot not found!"
+            exit 1
+          fi
+
+      - name: Import project
+        run: |
+          godot --headless --editor --path . --quit
+
+      - name: Create build folder
+        run: mkdir -p build
+
+      - name: Build Android APK
+        run: |
+          godot --headless \
+            --path . \
+            --export-debug "Android" \
+            build/DEADZONE.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: DEADZONE-ANDROID-APK
+          path: build/DEADZONE.apk
+          if-no-files-found: error
