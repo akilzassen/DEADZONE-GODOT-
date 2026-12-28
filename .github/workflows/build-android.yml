@@ -1,3 +1,4 @@
+
 name: Build DEADZONE Android APK
 
 on:
@@ -14,16 +15,33 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install Godot
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          sdkmanager "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "cmdline-tools;latest"
+
+      - name: Setup Godot and export templates
         uses: chickensoft-games/setup-godot@v2
         with:
           version: 4.4.1
           use-dotnet: false
+          include-templates: true
 
-      - name: Check project
+      - name: Verify project
         run: |
           test -f project.godot
           test -f export_presets.cfg
@@ -31,14 +49,16 @@ jobs:
       - name: Import project
         run: godot --headless --editor --path . --quit
 
-      - name: Export Android APK
+      - name: Build Android APK
         run: |
           mkdir -p build
           godot --headless --path . \
-            --export-debug "Android" build/DEADZONE.apk
+            --export-debug "Android" \
+            build/DEADZONE.apk
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: DEADZONE-ANDROID-APK
           path: build/DEADZONE.apk
+          if-no-files-found: error
